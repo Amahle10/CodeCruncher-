@@ -1,0 +1,19 @@
+Entity: Alpha Systems
+Years in operation: 12
+Employees (start → current): 40 → 220
+Market value (historical → current): 5M → 48M
+
+Entity: Beta Dynamics
+Years in operation: 7
+Employees (start → current): 15 → 95
+Market value (historical → current): 2M → 19M
+
+Entity: Nova Grid
+Years in operation: 20
+Employees (start → current): 120 → 640
+Market value (historical → current): 30M → 210M
+
+Entity: Cipher Works
+Years in operation: 4
+Employees (start → current): 8 → 55
+Market value (historical → current): 800K → 6M

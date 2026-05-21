@@ -1,0 +1,17 @@
+Entity: NovaTech AI
+Industry: Artificial Intelligence
+Revenue: $2.1M ARR
+Employees: 14
+Region: South Africa
+Status: Growing fast
+Risk: Low
+Reason: Strong B2B traction
+
+Entity: QuickCart
+Industry: Logistics
+Revenue: $400k ARR
+Employees: 6
+Region: Kenya
+Status: Early stage
+Risk: Medium
+Reason: Good delivery network

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>M&A Acquisition Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Arial, sans-serif;
+      padding: 30px;
+    }
+
+    h1 {
+      margin-bottom: 25px;
+      font-size: 32px;
+    }
+
+    .upload-box {
+      margin-bottom: 30px;
+    }
+
+    .upload-box input {
+      background: #1e293b;
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 35px;
+    }
+
+    .kpi-card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .kpi-title {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 25px;
+      margin-bottom: 40px;
+    }
+
+    .chart-card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .chart-title {
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    th {
+      background: #334155;
+      text-align: left;
+      padding: 15px;
+    }
+
+    td {
+      padding: 15px;
+      border-top: 1px solid #334155;
+    }
+
+    .positive {
+      color: #22c55e;
+      font-weight: bold;
+    }
+
+    .section-title {
+      margin-bottom: 20px;
+      margin-top: 20px;
+      font-size: 24px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>M&A Acquisition Intelligence Dashboard</h1>
+
+  <div class="upload-box">
+    <input type="file" id="fileInput" />
+  </div>
+
+  <!-- KPI SECTION -->
+  <div class="kpi-grid">
+
+    <div class="kpi-card">
+      <div class="kpi-title">Total Entities</div>
+      <div class="kpi-value" id="totalEntities">0</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title">Combined Market Value</div>
+      <div class="kpi-value" id="combinedValue">$0</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title">Average Employee Growth</div>
+      <div class="kpi-value" id="avgEmployeeGrowth">0%</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-title">Average Market Growth</div>
+      <div class="kpi-value" id="avgMarketGrowth">0%</div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS -->
+  <div class="chart-grid">
+
+    <div class="chart-card">
+      <div class="chart-title">Employee Growth %</div>
+      <canvas id="employeeChart"></canvas>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Market Value Growth %</div>
+      <canvas id="marketChart"></canvas>
+    </div>
+
+  </div>
+
+  <!-- TABLE -->
+  <div class="section-title">Comparable Companies</div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Entity</th>
+        <th>Years</th>
+        <th>Employees</th>
+        <th>Market Value</th>
+        <th>Employee Growth</th>
+        <th>Market Growth</th>
+      </tr>
+    </thead>
+
+    <tbody id="companyTable"></tbody>
+  </table>
+
+  <script>
+
+    let employeeChart;
+    let marketChart;
+
+    function parseValue(value) {
+
+      value = value.trim().toUpperCase();
+
+      if (value.includes("M")) {
+        return parseFloat(value.replace("M", "")) * 1000000;
+      }
+
+      if (value.includes("K")) {
+        return parseFloat(value.replace("K", "")) * 1000;
+      }
+
+      return parseFloat(value);
+    }
+
+    function growth(start, current) {
+
+      const change = current - start;
+
+      const percent =
+        start !== 0
+        ? ((change / start) * 100)
+        : 0;
+
+      return {
+        change,
+        percent
+      };
+    }
+
+    function formatMoney(num) {
+
+      if (num >= 1000000) {
+        return "$" + (num / 1000000).toFixed(1) + "M";
+      }
+
+      if (num >= 1000) {
+        return "$" + (num / 1000).toFixed(1) + "K";
+      }
+
+      return "$" + num;
+    }
+
+    document
+      .getElementById("fileInput")
+      .addEventListener("change", function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+
+          processData(e.target.result);
+        };
+
+        reader.readAsText(file);
+      });
+
+    function processData(rawData) {
+
+      const entities =
+        rawData.trim()
+        .split(/\r?\n\r?\n/);
+
+      const table =
+        document.getElementById("companyTable");
+
+      table.innerHTML = "";
+
+      let names = [];
+
+      let employeeGrowths = [];
+
+      let marketGrowths = [];
+
+      let totalMarketValue = 0;
+
+      let totalEmployeeGrowth = 0;
+
+      let totalMarketGrowth = 0;
+
+      entities.forEach(entity => {
+
+        const lines =
+          entity.split(/\r?\n/);
+
+        let data = {};
+
+        lines.forEach(line => {
+
+          const parts = line.split(":");
+
+          if (parts.length >= 2) {
+
+            const key = parts[0].trim();
+
+            const value =
+              parts.slice(1).join(":").trim();
+
+            data[key] = value;
+          }
+        });
+
+        const emp =
+          data["Employees (start → current)"]
+          .split("→");
+
+        const empStart =
+          parseInt(emp[0]);
+
+        const empCurrent =
+          parseInt(emp[1]);
+
+        const empGrowth =
+          growth(empStart, empCurrent);
+
+        const market =
+          data["Market value (historical → current)"]
+          .split("→");
+
+        const marketStart =
+          parseValue(market[0]);
+
+        const marketCurrent =
+          parseValue(market[1]);
+
+        const marketGrowth =
+          growth(marketStart, marketCurrent);
+
+        names.push(data["Entity"]);
+
+        employeeGrowths.push(
+          empGrowth.percent.toFixed(2)
+        );
+
+        marketGrowths.push(
+          marketGrowth.percent.toFixed(2)
+        );
+
+        totalMarketValue += marketCurrent;
+
+        totalEmployeeGrowth += empGrowth.percent;
+
+        totalMarketGrowth += marketGrowth.percent;
+
+        table.innerHTML += `
+          <tr>
+            <td>${data["Entity"]}</td>
+
+            <td>
+              ${data["Years in operation"]}
+            </td>
+
+            <td>
+              ${empCurrent.toLocaleString()}
+            </td>
+
+            <td>
+              ${formatMoney(marketCurrent)}
+            </td>
+
+            <td class="positive">
+              +${empGrowth.percent.toFixed(2)}%
+            </td>
+
+            <td class="positive">
+              +${marketGrowth.percent.toFixed(2)}%
+            </td>
+          </tr>
+        `;
+      });
+
+      // KPI UPDATES
+
+      document.getElementById(
+        "totalEntities"
+      ).innerText = names.length;
+
+      document.getElementById(
+        "combinedValue"
+      ).innerText =
+        formatMoney(totalMarketValue);
+
+      document.getElementById(
+        "avgEmployeeGrowth"
+      ).innerText =
+        (
+          totalEmployeeGrowth /
+          names.length
+        ).toFixed(2) + "%";
+
+      document.getElementById(
+        "avgMarketGrowth"
+      ).innerText =
+        (
+          totalMarketGrowth /
+          names.length
+        ).toFixed(2) + "%";
+
+      // DESTROY OLD CHARTS
+
+      if (employeeChart) {
+        employeeChart.destroy();
+      }
+
+      if (marketChart) {
+        marketChart.destroy();
+      }
+
+      // EMPLOYEE CHART
+
+      employeeChart = new Chart(
+        document.getElementById("employeeChart"),
+        {
+          type: "bar",
+
+          data: {
+            labels: names,
+
+            datasets: [{
+              label: "Employee Growth %",
+              data: employeeGrowths
+            }]
+          },
+
+          options: {
+            responsive: true
+          }
+        }
+      );
+
+      // MARKET CHART
+
+      marketChart = new Chart(
+        document.getElementById("marketChart"),
+        {
+          type: "line",
+
+          data: {
+            labels: names,
+
+            datasets: [{
+              label: "Market Growth %",
+              data: marketGrowths
+            }]
+          },
+
+          options: {
+            responsive: true
+          }
+        }
+      );
+    }
+
+  </script>
+
+</body>
+</html>

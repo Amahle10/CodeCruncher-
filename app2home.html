@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acquisition Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 30px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .upload-box {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .growth {
+      color: green;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Acquisition Growth Dashboard</h1>
+
+  <div class="upload-box">
+    <input type="file" id="fileInput" />
+  </div>
+
+  <div id="results"></div>
+
+  <script>
+
+    function parseValue(value) {
+
+      value = value.trim().toUpperCase();
+
+      if (value.includes("M")) {
+        return parseFloat(value.replace("M", "")) * 1000000;
+      }
+
+      if (value.includes("K")) {
+        return parseFloat(value.replace("K", "")) * 1000;
+      }
+
+      return parseFloat(value);
+    }
+
+    function growth(start, current) {
+
+      const change = current - start;
+      const percent = (change / start) * 100;
+
+      return {
+        change,
+        percent
+      };
+    }
+
+    document
+      .getElementById("fileInput")
+      .addEventListener("change", function(event) {
+
+      const file = event.target.files[0];
+
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+
+        const text = e.target.result;
+
+        processData(text);
+      };
+
+      reader.readAsText(file);
+    });
+
+    function processData(rawData) {
+
+      const results = document.getElementById("results");
+
+      results.innerHTML = "";
+
+      const entities = rawData.trim().split("\n\n");
+
+      entities.forEach(entity => {
+
+        const lines = entity.split("\n");
+
+        let data = {};
+
+        lines.forEach(line => {
+
+          const parts = line.split(":");
+
+          if (parts.length >= 2) {
+
+            const key = parts[0].trim();
+            const value = parts.slice(1).join(":").trim();
+
+            data[key] = value;
+          }
+        });
+
+        const empValues =
+          data["Employees (start → current)"]
+          .split("→");
+
+        const empStart =
+          parseInt(empValues[0].trim());
+
+        const empCurrent =
+          parseInt(empValues[1].trim());
+
+        const empGrowth =
+          growth(empStart, empCurrent);
+
+        const marketValues =
+          data["Market value (historical → current)"]
+          .split("→");
+
+        const marketStart =
+          parseValue(marketValues[0]);
+
+        const marketCurrent =
+          parseValue(marketValues[1]);
+
+        const marketGrowth =
+          growth(marketStart, marketCurrent);
+
+        const card = document.createElement("div");
+
+        card.className = "card";
+
+        card.innerHTML = `
+          <h2>${data["Entity"]}</h2>
+
+          <p>
+            <strong>Years in operation:</strong>
+            ${data["Years in operation"]}
+          </p>
+
+          <hr>
+
+          <h3>Employees</h3>
+
+          <p>Start: ${empStart}</p>
+          <p>Current: ${empCurrent}</p>
+
+          <p class="growth">
+            Growth:
+            +${empGrowth.change}
+            (${empGrowth.percent.toFixed(2)}%)
+          </p>
+
+          <hr>
+
+          <h3>Market Value</h3>
+
+          <p>Start: ${marketStart.toLocaleString()}</p>
+
+          <p>Current: ${marketCurrent.toLocaleString()}</p>
+
+          <p class="growth">
+            Growth:
+            +${marketGrowth.change.toLocaleString()}
+            (${marketGrowth.percent.toFixed(2)}%)
+          </p>
+        `;
+
+        results.appendChild(card);
+      });
+    }
+
+  </script>
+
+</body>
+</html>

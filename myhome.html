@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acquisition Growth Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 40px;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .metric {
+      margin: 8px 0;
+    }
+
+    .growth {
+      color: green;
+      font-weight: bold;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      background: black;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Acquisition Growth Dashboard</h1>
+
+    <button onclick="loadData()">Load Acquisition Data</button>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    async function loadData() {
+
+      const response = await fetch("http://127.0.0.1:5000/data");
+      const data = await response.json();
+
+      const results = document.getElementById("results");
+      results.innerHTML = "";
+
+      data.forEach(entity => {
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+          <h2>${entity.name}</h2>
+
+          <div class="metric">
+            <strong>Years in operation:</strong> ${entity.years}
+          </div>
+
+          <hr>
+
+          <h3>Employees</h3>
+
+          <div class="metric">
+            Start: ${entity.employee_start}
+          </div>
+
+          <div class="metric">
+            Current: ${entity.employee_current}
+          </div>
+
+          <div class="metric growth">
+            Growth: +${entity.employee_growth}
+            (${entity.employee_growth_pct.toFixed(2)}%)
+          </div>
+
+          <hr>
+
+          <h3>Market Value</h3>
+
+          <div class="metric">
+            Start: ${entity.market_start}
+          </div>
+
+          <div class="metric">
+            Current: ${entity.market_current}
+          </div>
+
+          <div class="metric growth">
+            Growth: +${entity.market_growth}
+            (${entity.market_growth_pct.toFixed(2)}%)
+          </div>
+        `;
+
+        results.appendChild(card);
+      });
+    }
+  </script>
+
+</body>
+</html>
